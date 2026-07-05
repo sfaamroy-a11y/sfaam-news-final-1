@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+sfaam.db
+*.db
+.DS_Store
+*.log
+.venv/
+venv/

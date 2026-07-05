@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin Panel &mdash; SFAAM NEWS</title>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="theme-color" content="#D97757"/>
+<link rel="icon" type="image/png" href="logo.png"/>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="headerWrap"></div>
+
+<!-- LOGIN BOX -->
+<div class="admin-login" id="loginBox">
+  <h2>&#128274; Admin Login</h2>
+  <p>Enter your admin password to access the dashboard.</p>
+  <input type="password" id="adminPass" placeholder="Admin password" onkeydown="if(event.key==='Enter')doLogin()" autocomplete="current-password"/>
+  <button onclick="doLogin()">Login &rarr;</button>
+  <p id="loginError" style="color:#ef4444;margin-top:14px;font-size:14px;display:none;">&#10060; Invalid password. Try again.</p>
+  <p id="loginUnconfigured" style="color:#f59e0b;margin-top:14px;font-size:13px;display:none;">&#9888; Admin password not configured on server.</p>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="admin-panel" id="adminPanel">
+  <h1 style="color:var(--white);margin-bottom:6px;">&#9881; Admin Dashboard</h1>
+  <p style="color:var(--text-muted);margin-bottom:28px;">Manage articles, view analytics, and monitor site health.</p>
+
+  <div class="admin-nav">
+    <button class="active" onclick="showTab('articles',this)">&#128240; Articles</button>
+    <button onclick="showTab('publish',this)">&#9997; Publish</button>
+    <button onclick="showTab('stats',this)">&#128202; Statistics</button>
+    <button onclick="showTab('contacts',this)">&#128172; Messages</button>
+    <button onclick="showTab('system',this)">&#128187; System</button>
+  </div>
+
+  <!-- Articles Tab -->
+  <div id="tab-articles">
+    <div class="admin-stats">
+      <div class="admin-stat"><div class="admin-stat-num" id="statTotal">&mdash;</div><div class="admin-stat-label">Total Articles</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statToday">&mdash;</div><div class="admin-stat-label">Published Today</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statViews">&mdash;</div><div class="admin-stat-label">Total Views</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statSubs">&mdash;</div><div class="admin-stat-label">Subscribers</div></div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Region</th>
+            <th>Date</th>
+            <th>Views</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="articlesTable">
+          <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Publish Tab -->
+  <div id="tab-publish" style="display:none;">
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">Write and publish your own article directly to SFAAM NEWS. No AI, no scraping &mdash; this goes live immediately.</p>
+    <div class="form-row">
+      <label for="pTitle">Title *</label>
+      <input type="text" id="pTitle" placeholder="Article headline" maxlength="500"/>
+    </div>
+    <div class="form-row">
+      <label for="pRegion">Region *</label>
+      <select id="pRegion">
+        <option value="world">World</option>
+        <option value="usa">USA</option>
+        <option value="uk">UK</option>
+        <option value="pakistan">Pakistan</option>
+        <option value="india">India</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label for="pImage">Image URL</label>
+      <input type="url" id="pImage" placeholder="https://example.com/image.jpg"/>
+    </div>
+    <div class="form-row">
+      <label for="pSummary">Summary <span style="color:var(--text-muted);font-weight:400;">(short 1-2 line preview shown on cards)</span></label>
+      <textarea id="pSummary" placeholder="Short summary..." maxlength="280" style="min-height:70px;"></textarea>
+    </div>
+    <div class="form-row">
+      <label for="pContent">Full Article *</label>
+      <textarea id="pContent" placeholder="Write your full article here. You can use plain text or simple markdown (## headings, **bold**, paragraphs separated by blank lines)." style="min-height:280px;"></textarea>
+    </div>
+    <div class="form-row">
+      <label for="pKeywords">Keywords <span style="color:var(--text-muted);font-weight:400;">(comma separated, optional, helps SEO)</span></label>
+      <input type="text" id="pKeywords" placeholder="e.g. politics, economy, breaking news"/>
+    </div>
+    <button class="btn-submit" onclick="publishArticle()" style="width:auto;padding:14px 32px;display:inline-block;">&#9997; Publish Article</button>
+    <p id="publishStatus" style="color:var(--text-muted);font-size:14px;margin-top:14px;"></p>
+  </div>
+
+  <!-- Stats Tab -->
+  <div id="tab-stats" style="display:none;">
+    <div class="admin-stats">
+      <div class="admin-stat"><div class="admin-stat-num" id="statWorld">&mdash;</div><div class="admin-stat-label">&#127757; World</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statUSA">&mdash;</div><div class="admin-stat-label">&#127482;&#127480; USA</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statUK">&mdash;</div><div class="admin-stat-label">&#127468;&#127463; UK</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statPak">&mdash;</div><div class="admin-stat-label">&#127477;&#127472; Pakistan</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="statIndia">&mdash;</div><div class="admin-stat-label">&#127470;&#127475; India</div></div>
+    </div>
+  </div>
+
+  <!-- Contacts Tab -->
+  <div id="tab-contacts" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <p style="color:var(--text-muted);font-size:14px;">Contact messages from readers.</p>
+      <button onclick="loadContacts()" style="padding:8px 16px;background:var(--bg-3);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-family:var(--font);font-weight:600;">&#128260; Refresh</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Subject</th>
+            <th>Message</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="contactsTable">
+          <tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted);">Click Refresh to load messages</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- System Tab -->
+  <div id="tab-system" style="display:none;">
+    <div class="admin-stats">
+      <div class="admin-stat"><div class="admin-stat-num" id="sysStatus">&mdash;</div><div class="admin-stat-label">API Status</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="sysVersion">&mdash;</div><div class="admin-stat-label">Version</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="sysUptime">&mdash;</div><div class="admin-stat-label">Last Check</div></div>
+    </div>
+    <div style="margin-top:24px;">
+      <h3 style="color:var(--white);margin-bottom:12px;">Quick Actions</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn-submit" onclick="triggerPipeline()" style="width:auto;padding:12px 28px;display:inline-block;">&#128260; Run Pipeline Now</button>
+        <button onclick="checkHealth()" style="padding:12px 24px;background:var(--bg-3);border:1px solid var(--border);color:var(--text);border-radius:8px;cursor:pointer;font-family:var(--font);font-weight:600;">&#127775; Check Health</button>
+        <button onclick="doLogout()" style="padding:12px 24px;background:transparent;border:1px solid #ef4444;color:#ef4444;border-radius:8px;cursor:pointer;font-family:var(--font);font-weight:600;">&#128682; Logout</button>
+      </div>
+      <p id="pipelineStatus" style="color:var(--text-muted);font-size:14px;margin-top:16px;"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+// Session management with server verification
+let _adminToken = sessionStorage.getItem('sfaam_admin');
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('headerWrap').innerHTML = buildHeader();
+  if (_adminToken) {
+    verifySession();
+  }
+});
+
+async function verifySession() {
+  try {
+    const r = await fetch('/api/admin/verify', {
+      headers: { 'X-Admin-Session': _adminToken }
+    });
+    if (r.ok) {
+      showPanel();
+    } else {
+      sessionStorage.removeItem('sfaam_admin');
+      _adminToken = null;
+    }
+  } catch (e) {
+    // Server unreachable - don't grant access, force re-login when it's back
+    sessionStorage.removeItem('sfaam_admin');
+    _adminToken = null;
+  }
+}
+
+async function doLogin() {
+  const pass = document.getElementById('adminPass').value;
+  if (!pass) {
+    showLoginError('Please enter a password');
+    return;
+  }
+
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginUnconfigured').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pass })
+    });
+    const d = await r.json();
+
+    if (r.ok && d.token) {
+      sessionStorage.setItem('sfaam_admin', d.token);
+      _adminToken = d.token;
+      showPanel();
+    } else if (r.status === 500) {
+      document.getElementById('loginUnconfigured').style.display = 'block';
+    } else {
+      showLoginError(d.detail || 'Invalid password');
+    }
+  } catch (e) {
+    showLoginError('Cannot reach server. Please check your connection and try again.');
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = '\u274C ' + msg;
+  el.style.display = 'block';
+}
+
+function doLogout() {
+  sessionStorage.removeItem('sfaam_admin');
+  _adminToken = null;
+  document.getElementById('adminPanel').style.display = 'none';
+  document.getElementById('loginBox').style.display = 'block';
+  document.getElementById('adminPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+
+function showPanel() {
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  loadStats();
+  loadArticles();
+  checkHealth();
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['articles', 'publish', 'stats', 'contacts', 'system'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'stats') loadStats();
+  if (tab === 'contacts') loadContacts();
+  if (tab === 'system') checkHealth();
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const s = await r.json();
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('statTotal', (s.total || 0).toLocaleString());
+    set('statToday', s.today || 0);
+    set('statViews', (s.total_views || 0).toLocaleString());
+    set('statSubs', (s.subscribers || 0).toLocaleString());
+    set('statWorld', s.by_region?.world || 0);
+    set('statUSA', s.by_region?.usa || 0);
+    set('statUK', s.by_region?.uk || 0);
+    set('statPak', s.by_region?.pakistan || 0);
+    set('statIndia', s.by_region?.india || 0);
+  } catch (e) { console.error('Stats error:', e); }
+}
+
+async function loadArticles() {
+  try {
+    const r = await fetch('/api/articles?per_page=100');
+    const arts = await r.json();
+    document.getElementById('articlesTable').innerHTML = arts.map(a => `
+      <tr>
+        <td>${a.id}</td>
+        <td title="${esc(a.title)}">${esc(a.title.substring(0, 55))}${a.title.length > 55 ? '\u2026' : ''}</td>
+        <td>${esc(a.region)}</td>
+        <td>${fmtDate(a.date)}</td>
+        <td>${(a.views || 0).toLocaleString()}</td>
+        <td style="display:flex;gap:6px;padding:8px 12px;">
+          <a href="/article.html?id=${a.id}" target="_blank" class="admin-btn admin-btn-view">View</a>
+          <button class="admin-btn admin-btn-del" onclick="deleteArticle(${a.id})">Delete</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) {
+    document.getElementById('articlesTable').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Failed to load. <button onclick="loadArticles()" style="background:var(--orange);color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;margin-top:8px;">Retry</button></td></tr>`;
+  }
+}
+
+async function loadContacts() {
+  const tbody = document.getElementById('contactsTable');
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted);">Loading...</td></tr>';
+  try {
+    const r = await fetch('/api/admin/contacts', {
+      headers: { 'X-Admin-Session': _adminToken || '' }
+    });
+    if (!r.ok) throw new Error('Unauthorized');
+    const msgs = await r.json();
+    if (!msgs.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted);">No messages yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = msgs.map(m => `
+      <tr style="${m.read ? '' : 'background:rgba(217,119,87,0.05);'}">
+        <td>${m.id}</td>
+        <td>${esc(m.name)}</td>
+        <td><a href="mailto:${esc(m.email)}" style="color:var(--orange);">${esc(m.email)}</a></td>
+        <td>${esc(m.subject || 'No Subject')}</td>
+        <td>${esc(m.message.substring(0, 80))}${m.message.length > 80 ? '\u2026' : ''}</td>
+        <td>${fmtDate(m.sent_at)}</td>
+        <td>${m.read ? '<span style="color:#4ade80;">&#10003; Read</span>' : '<span style="color:var(--orange);">&#9679; New</span>'}</td>
+        <td>
+          ${!m.read ? `<button class="admin-btn admin-btn-read" onclick="markRead(${m.id})">Mark Read</button>` : ''}
+        </td>
+      </tr>`).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted);">Failed to load. <button onclick="loadContacts()" style="background:var(--orange);color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;margin-top:8px;">Retry</button></td></tr>`;
+  }
+}
+
+async function markRead(msgId) {
+  try {
+    const r = await fetch(`/api/admin/contacts/${msgId}/read`, {
+      method: 'POST',
+      headers: { 'X-Admin-Session': _adminToken || '' }
+    });
+    if (r.ok) {
+      showToast('Marked as read');
+      loadContacts();
+    }
+  } catch (e) {
+    showToast('Failed to mark as read');
+  }
+}
+
+async function deleteArticle(id) {
+  if (!confirm('Delete article #' + id + '? This cannot be undone.')) return;
+  const adminKey = prompt('Enter admin key to confirm:');
+  if (!adminKey) return;
+  try {
+    const r = await fetch(`/api/articles/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'X-Admin-Key': adminKey,
+        'X-Admin-Session': _adminToken || ''
+      }
+    });
+    if (r.ok) {
+      showToast('Article deleted');
+      loadArticles();
+      loadStats();
+    } else {
+      const d = await r.json();
+      showToast(d.detail || 'Failed to delete');
+    }
+  } catch (e) {
+    showToast('Error: ' + e.message);
+  }
+}
+
+async function publishArticle() {
+  const title = document.getElementById('pTitle').value.trim();
+  const region = document.getElementById('pRegion').value;
+  const content = document.getElementById('pContent').value.trim();
+  const summary = document.getElementById('pSummary').value.trim();
+  const image_url = document.getElementById('pImage').value.trim();
+  const keywords = document.getElementById('pKeywords').value.trim();
+  const statusEl = document.getElementById('publishStatus');
+
+  if (title.length < 5) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Title must be at least 5 characters.'; return; }
+  if (content.length < 50) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Article content must be at least 50 characters.'; return; }
+
+  statusEl.style.color = 'var(--text-muted)';
+  statusEl.textContent = 'Publishing...';
+
+  try {
+    const r = await fetch('/api/admin/articles', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Session': _adminToken || ''
+      },
+      body: JSON.stringify({ title, region, content, summary, image_url, keywords })
+    });
+    const d = await r.json();
+    if (r.ok) {
+      statusEl.style.color = '#22c55e';
+      statusEl.textContent = `Published! "${d.title}" is now live.`;
+      showToast('Article published successfully');
+      ['pTitle', 'pImage', 'pSummary', 'pContent', 'pKeywords'].forEach(id => document.getElementById(id).value = '');
+      loadStats();
+    } else {
+      statusEl.style.color = '#ef4444';
+      statusEl.textContent = d.detail || 'Failed to publish. Please make sure you are logged in.';
+    }
+  } catch (e) {
+    statusEl.style.color = '#ef4444';
+    statusEl.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function triggerPipeline() {
+  const st = document.getElementById('pipelineStatus');
+  st.textContent = '\u23F3 Starting...';
+  try {
+    const r = await fetch('/api/trigger', {
+      method: 'POST',
+      headers: { 'X-Admin-Session': _adminToken || '' }
+    });
+    const d = await r.json();
+    st.textContent = '\u2705 ' + (d.status || 'Pipeline running');
+    setTimeout(() => st.textContent = '', 8000);
+  } catch (e) {
+    st.textContent = '\u274C Error starting pipeline';
+  }
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    document.getElementById('sysStatus').textContent = '\u2705';
+    document.getElementById('sysStatus').style.color = '#4ade80';
+    document.getElementById('sysVersion').textContent = d.version || '6.0';
+    document.getElementById('sysUptime').textContent = new Date().toLocaleTimeString();
+  } catch (e) {
+    document.getElementById('sysStatus').textContent = '\u26A0';
+    document.getElementById('sysStatus').style.color = '#f59e0b';
+    document.getElementById('sysVersion').textContent = '?';
+    document.getElementById('sysUptime').textContent = 'N/A';
+  }
+}
+
+// Update esc function if not available
+if (typeof esc !== 'function') {
+  function esc(s) {
+    if (s == null) return '';
+    const div = document.createElement('div');
+    div.textContent = String(s);
+    return div.innerHTML;
+  }
+}
+</script>
+</body>
+</html>

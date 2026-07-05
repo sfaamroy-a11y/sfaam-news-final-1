@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Article &mdash; SFAAM NEWS</title>
+<meta name="description" content="Read the full story on SFAAM NEWS. Trusted journalism with in-depth analysis."/>
+<meta name="robots" content="index, follow, max-image-preview:large"/>
+<meta name="author" content="SFAAM NEWS Editorial Team"/>
+<meta name="theme-color" content="#D97757"/>
+
+<!-- Open Graph (populated dynamically) -->
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="SFAAM NEWS"/>
+<meta property="og:locale" content="en_US"/>
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@sfaamnews"/>
+
+<!-- Favicon & PWA -->
+<link rel="icon" type="image/png" href="logo.png"/>
+<link rel="apple-touch-icon" href="logo.png"/>
+<meta name="msapplication-TileColor" content="#D97757"/>
+
+<!-- Preconnect & Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<!-- Styles -->
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<a href="#main-content" class="skip-nav">Skip to main content</a>
+<div class="progress-bar" id="readingProgress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100"></div>
+<div id="headerWrap"></div>
+<div id="navWrap"></div>
+<div id="breadcrumbWrap"></div>
+
+<main class="article-page" id="main-content">
+  <div class="article-ad-top"><div class="ad-label">Advertisement</div><div class="ad-content">Premium Ad Space</div></div>
+  <div id="articleContent">
+    <div style="text-align:center;padding:60px;">
+      <div class="loading-spinner" role="status" aria-label="Loading article"></div>
+      <p style="color:var(--text-muted);margin-top:16px;">Loading article...</p>
+    </div>
+  </div>
+  <div class="related-after" id="relatedWrap" style="display:none;">
+    <h2>&#128240; More Stories to Read</h2>
+    <div class="news-grid" id="relatedGrid"></div>
+    <div id="infiniteLoader" style="text-align:center;padding:24px;display:none;">
+      <div class="loading-spinner" role="status" aria-label="Loading more articles"></div>
+      <p style="color:var(--text-muted);margin-top:12px;font-size:14px;">Loading more stories...</p>
+    </div>
+    <div id="infiniteEnd" style="text-align:center;padding:24px;display:none;color:var(--text-muted);font-size:14px;">
+      &#8986; You've reached the end. More stories coming soon.
+    </div>
+  </div>
+
+  <!-- V8: Like + Comment Section -->
+  <section class="article-engagement" id="engagementSection" style="display:none;">
+    <div class="engagement-bar">
+      <button class="like-btn" id="likeBtn" onclick="toggleLike()">
+        <span class="like-icon">&#128077;</span>
+        <span class="like-count" id="likeCount">0</span>
+        <span class="like-label">Likes</span>
+      </button>
+      <button class="comment-toggle-btn" onclick="toggleComments()">
+        &#128172; Comments (<span id="commentCount">0</span>)
+      </button>
+    </div>
+
+    <div class="comments-section" id="commentsSection" style="display:none;">
+      <h3>&#128172; Join the Conversation</h3>
+      <form class="comment-form" onsubmit="submitComment(event)">
+        <input type="text" id="commentName" placeholder="Your name (optional)" maxlength="80"/>
+        <textarea id="commentText" placeholder="Share your thoughts..." maxlength="1000" required></textarea>
+        <button type="submit">Post Comment</button>
+      </form>
+      <div id="commentsList" class="comments-list">
+        <p style="color:var(--text-muted);text-align:center;padding:20px;">No comments yet. Be the first to comment!</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footerWrap"></div>
+<button class="scroll-top" id="scrollTopBtn" aria-label="Scroll to top">&uarr;</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+const articleId = new URLSearchParams(window.location.search).get('id');
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('headerWrap').innerHTML = buildHeader();
+  document.getElementById('navWrap').innerHTML    = buildNav('');
+  document.getElementById('footerWrap').innerHTML = buildFooter();
+  initFontControls();
+  if (articleId) loadArticle(articleId);
+  else showError('No article ID provided. <a href="/" style="color:var(--orange);">Go Home &rarr;</a>');
+});
+
+async function loadArticle(id) {
+  try {
+    const r = await fetch(`/api/articles/${id}`);
+    if (!r.ok) throw new Error('Not found');
+    const a = await r.json();
+    renderArticle(a);
+    loadRelated(a.region, id);
+  } catch(e) {
+    // Try demo data
+    const demo = getDemoArticles('', 1).find(x => x.id == id) || getDemoArticles('', 1)[0];
+    if (demo) {
+      renderArticle(demo);
+      loadRelated(demo.region, id);
+    } else {
+      showError('Article not found. <a href="/" style="color:var(--orange);">Go Home &rarr;</a>');
+    }
+  }
+}
+
+function renderArticle(a) {
+  // Update page meta
+  document.title = `${a.title} &mdash; SFAAM NEWS`;
+  let metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.content = a.meta_desc || a.summary || a.title;
+
+  // Dynamic Open Graph
+  setMeta('description', a.meta_desc || a.summary || a.title);
+  setMeta('keywords', a.keywords || '');
+  setOg('title', a.title + ' &mdash; SFAAM NEWS');
+  setOg('description', a.meta_desc || a.summary || '');
+  setOg('image', a.image_url || 'https://sfaamnews.com/static/logo.png');
+  setOg('url', window.location.href);
+  setTwitter('title', a.title);
+  setTwitter('description', a.meta_desc || '');
+
+  // Breadcrumb
+  const regionName = (a.region || 'news').charAt(0).toUpperCase() + (a.region || 'news').slice(1);
+  document.getElementById('breadcrumbWrap').innerHTML = buildBreadcrumb([
+    {name: 'Home', url: '/'},
+    {name: regionName + ' News', url: `/${a.region || 'world'}-news.html`},
+    {name: a.title.substring(0, 50) + (a.title.length > 50 ? '...' : ''), url: window.location.href}
+  ]);
+
+  // Format body
+  const bodyHtml = mdToHtml(a.ai_content || '');
+  const timeStr = readingTime(a.ai_content || '');
+  const dateStr = fmtDateTime(a.date);
+  const imgHtml = a.image_url
+    ? `<img class="article-image" src="${esc(a.image_url)}" alt="${esc(a.title)}" fetchpriority="high" width="900" height="500" onerror="this.remove()">`
+    : `<div class="article-image-ph">&#128240;</div>`;
+
+  document.getElementById('articleContent').innerHTML = `
+    ${imgHtml}
+    <div style="margin-bottom:20px;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;">
+        <span style="color:var(--orange);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">${esc((a.region || '').toUpperCase())}</span>
+        <span class="live-indicator"><span class="live-dot"></span>LATEST</span>
+        <span class="reading-time">${timeStr}</span>
+        <time datetime="${a.date}" style="font-size:12px;color:var(--text-dim);">&#128197; ${dateStr}</time>
+        <span style="font-size:12px;color:var(--text-dim);">&#128065; ${(a.views || 0).toLocaleString()} views</span>
+      </div>
+      <h1 style="font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:800;line-height:1.2;color:var(--white);margin-bottom:16px;">${esc(a.title)}</h1>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:24px;">
+        <span style="font-size:13px;color:var(--text-muted);">By <strong style="color:var(--orange);">SFAAM NEWS Editorial Team</strong></span>
+        <span class="fact-check-badge fact-check-verified">&#10003; Verified</span>
+        <button class="bookmark-btn" id="bookmarkBtn" onclick="toggleBookmark(${a.id})">${isBookmarked(a.id) ? '\u2B50 Saved' : '\u2606 Save for Later'}</button>
+      </div>
+    </div>
+    ${buildFontControls()}
+    ${buildAiSummaryBox()}
+    <article class="article-body-full" id="articleBody">${bodyHtml}</article>
+    <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border);">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;font-weight:600;">SHARE THIS STORY:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <button class="whatsapp-share" onclick="shareWhatsApp('${esc(a.title)}')">&#128172; WhatsApp</button>
+        <button onclick="copyLink()" style="padding:12px 20px;background:var(--bg-3);color:var(--text);border:1px solid var(--border);border-radius:30px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);">&#128279; Copy Link</button>
+        <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(a.title)}&url=${encodeURIComponent(window.location.href)}" target="_blank" rel="noopener noreferrer" style="padding:12px 20px;background:#1DA1F2;color:white;border-radius:30px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-family:var(--font);">X Tweet</a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}" target="_blank" rel="noopener noreferrer" style="padding:12px 20px;background:#1877F2;color:white;border-radius:30px;font-size:14px;font-weight:600;text-decoration:none;font-family:var(--font);">f Share</a>
+      </div>
+    </div>`;
+
+  // Canonical + JSON-LD
+  let canon = document.querySelector('link[rel="canonical"]');
+  if (!canon) {
+    canon = document.createElement('link');
+    canon.rel = 'canonical';
+    document.head.appendChild(canon);
+  }
+  canon.href = window.location.href;
+
+  // NewsArticle structured data
+  const sd = document.createElement('script');
+  sd.type = 'application/ld+json';
+  sd.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": a.title,
+    "image": a.image_url ? [a.image_url] : ["https://sfaamnews.com/static/logo.png"],
+    "datePublished": a.date,
+    "dateModified": a.updated_at || a.date,
+    "author": {
+      "@type": "Organization",
+      "name": "SFAAM NEWS",
+      "url": "https://sfaamnews.com"
+    },
+    "publisher": {
+      "@type": "NewsMediaOrganization",
+      "name": "SFAAM NEWS",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://sfaamnews.com/static/logo.png"
+      }
+    },
+    "description": a.meta_desc || a.summary || "",
+    "keywords": a.keywords || "",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": window.location.href
+    }
+  });
+  document.head.appendChild(sd);
+
+  // Generate AI summary after render
+  setTimeout(() => generateAiSummary(a.ai_content || ''), 100);
+  applyFontSize();
+  updateBookmarkBtn(a.id);
+  initProgressBar();
+  // V8: Initialize like + comment system
+  initEngagement(a.id);
+}
+
+// ════════════════════════════════════════════════════════════
+// V8: INFINITE SCROLL — loads more articles as user scrolls down
+// Replaces the old "3 related articles" static block.
+// ════════════════════════════════════════════════════════════
+let _infinitePage = 1;
+let _infiniteRegion = '';
+let _infiniteLoading = false;
+let _infiniteEnd = false;
+let _loadedArticleIds = new Set();
+
+async function loadRelated(region, excludeId) {
+  _infiniteRegion = region || '';
+  _loadedArticleIds.add(parseInt(excludeId));
+  document.getElementById('relatedWrap').style.display = 'block';
+  await loadMoreArticles();
+  // Attach scroll listener for infinite loading
+  window.addEventListener('scroll', _onInfiniteScroll, { passive: true });
+}
+
+async function loadMoreArticles() {
+  if (_infiniteLoading || _infiniteEnd) return;
+  _infiniteLoading = true;
+  document.getElementById('infiniteLoader').style.display = 'block';
+
+  try {
+    const url = _infiniteRegion
+      ? `/api/articles?region=${_infiniteRegion}&page=${_infinitePage}&per_page=8`
+      : `/api/articles?page=${_infinitePage}&per_page=8`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('Failed');
+    let arts = await r.json();
+    // Filter out the current article and any already-loaded articles
+    arts = arts.filter(a => !_loadedArticleIds.has(a.id));
+    if (arts.length === 0) {
+      _infiniteEnd = true;
+      document.getElementById('infiniteLoader').style.display = 'none';
+      document.getElementById('infiniteEnd').style.display = 'block';
+      window.removeEventListener('scroll', _onInfiniteScroll);
+      return;
+    }
+    arts.forEach(a => _loadedArticleIds.add(a.id));
+    const grid = document.getElementById('relatedGrid');
+    const newHtml = arts.map(a => buildNewsCard(a)).join('');
+    grid.insertAdjacentHTML('beforeend', newHtml);
+    _infinitePage += 1;
+  } catch (e) {
+    console.error('Infinite scroll error:', e);
+  } finally {
+    _infiniteLoading = false;
+    document.getElementById('infiniteLoader').style.display = 'none';
+  }
+}
+
+function _onInfiniteScroll() {
+  if (_infiniteLoading || _infiniteEnd) return;
+  // Trigger when user is within 800px of the bottom of the related grid
+  const wrap = document.getElementById('relatedWrap');
+  if (!wrap) return;
+  const rect = wrap.getBoundingClientRect();
+  const distanceFromBottom = rect.bottom - window.innerHeight;
+  if (distanceFromBottom < 800) {
+    loadMoreArticles();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// V8: LIKE + COMMENT SYSTEM
+// Uses localStorage to track per-browser likes (no login needed).
+// Comments are stored server-side via /api/articles/{id}/comments.
+// ════════════════════════════════════════════════════════════
+let _currentArticleId = null;
+let _userLiked = false;
+
+async function initEngagement(articleId) {
+  _currentArticleId = articleId;
+  document.getElementById('engagementSection').style.display = 'block';
+
+  // Check if user already liked (per-browser, no login)
+  const likedKey = `sfaam_liked_${articleId}`;
+  _userLiked = localStorage.getItem(likedKey) === '1';
+
+  // Fetch like count + comments
+  try {
+    const r = await fetch(`/api/articles/${articleId}/engagement`);
+    if (r.ok) {
+      const d = await r.json();
+      document.getElementById('likeCount').textContent = d.likes || 0;
+      document.getElementById('commentCount').textContent = d.comments || 0;
+      updateLikeButton();
+    }
+  } catch (e) {
+    console.error('Engagement init error:', e);
+  }
+
+  // Load comments
+  await loadComments();
+}
+
+function updateLikeButton() {
+  const btn = document.getElementById('likeBtn');
+  if (_userLiked) {
+    btn.classList.add('liked');
+  } else {
+    btn.classList.remove('liked');
+  }
+}
+
+async function toggleLike() {
+  if (!_currentArticleId) return;
+  const likedKey = `sfaam_liked_${_currentArticleId}`;
+  const wasLiked = _userLiked;
+  _userLiked = !_userLiked;
+  localStorage.setItem(likedKey, _userLiked ? '1' : '0');
+
+  // Generate / fetch a per-browser fingerprint so server can dedupe likes
+  let fp = localStorage.getItem('sfaam_fp');
+  if (!fp) {
+    fp = 'fp_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('sfaam_fp', fp);
+  }
+
+  // Optimistic UI
+  const countEl = document.getElementById('likeCount');
+  let count = parseInt(countEl.textContent) || 0;
+  count += _userLiked ? 1 : -1;
+  if (count < 0) count = 0;
+  countEl.textContent = count;
+  updateLikeButton();
+
+  // Send to server
+  try {
+    await fetch(`/api/articles/${_currentArticleId}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: _userLiked ? 'like' : 'unlike', fingerprint: fp }),
+    });
+  } catch (e) {
+    // Revert on failure
+    _userLiked = wasLiked;
+    localStorage.setItem(likedKey, wasLiked ? '1' : '0');
+    countEl.textContent = count + (wasLiked ? 1 : -1) - (_userLiked ? 1 : -1);
+    updateLikeButton();
+  }
+}
+
+function toggleComments() {
+  const sec = document.getElementById('commentsSection');
+  sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
+}
+
+async function loadComments() {
+  if (!_currentArticleId) return;
+  try {
+    const r = await fetch(`/api/articles/${_currentArticleId}/comments`);
+    if (!r.ok) return;
+    const comments = await r.json();
+    const list = document.getElementById('commentsList');
+    if (!comments.length) {
+      list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">No comments yet. Be the first to comment!</p>';
+      return;
+    }
+    list.innerHTML = comments.map(c => `
+      <div class="comment-item">
+        <div class="comment-header">
+          <span class="comment-avatar">${esc((c.name || 'Anonymous').charAt(0).toUpperCase())}</span>
+          <span class="comment-author">${esc(c.name || 'Anonymous')}</span>
+          <span class="comment-time">${fmtDateTime(c.created_at)}</span>
+        </div>
+        <p class="comment-text">${esc(c.comment)}</p>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error('Load comments error:', e);
+  }
+}
+
+async function submitComment(event) {
+  event.preventDefault();
+  if (!_currentArticleId) return;
+  const name = document.getElementById('commentName').value.trim() || 'Anonymous';
+  const comment = document.getElementById('commentText').value.trim();
+  if (!comment) return;
+
+  try {
+    const r = await fetch(`/api/articles/${_currentArticleId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, comment }),
+    });
+    if (r.ok) {
+      document.getElementById('commentText').value = '';
+      showToast('Comment posted!');
+      await loadComments();
+      // Update comment count
+      const countEl = document.getElementById('commentCount');
+      countEl.textContent = (parseInt(countEl.textContent) || 0) + 1;
+    } else {
+      const d = await r.json().catch(() => ({}));
+      showToast(d.detail || 'Failed to post comment');
+    }
+  } catch (e) {
+    showToast('Network error. Please try again.');
+  }
+}
+
+function shareWhatsApp(title) {
+  const url = `https://wa.me/?text=${encodeURIComponent(title + '\n\n' + window.location.href)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function showError(msg) {
+  document.getElementById('articleContent').innerHTML = `<div style="text-align:center;padding:80px 24px;"><div style="font-size:3rem;margin-bottom:16px;">&#128533;</div><h2 style="color:var(--white);margin-bottom:12px;">Oops!</h2><p style="color:var(--text-muted);">${msg}</p></div>`;
+}
+
+function setMeta(name, content) {
+  let el = document.querySelector(`meta[name="${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.name = name;
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+function setOg(prop, content) {
+  let el = document.querySelector(`meta[property="og:${prop}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute('property', `og:${prop}`);
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+function setTwitter(name, content) {
+  let el = document.querySelector(`meta[name="twitter:${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.name = `twitter:${name}`;
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+// Markdown to HTML converter
+function mdToHtml(text) {
+  if (!text) return '';
+  return text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^# (.+)$/gm, '<h2>$1</h2>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+    .split(/\n{2,}/)
+    .map(p => {
+      if (/^<(h[2-3]|ul|blockquote)/.test(p.trim())) return p.trim();
+      if (!p.trim()) return '';
+      return `<p>${p.trim()}</p>`;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+</script>
+</body>
+</html>

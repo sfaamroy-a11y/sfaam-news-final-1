@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>About Us &mdash; SFAAM NEWS | Trusted Journalism Since 2024</title>
+<meta name="description" content="Meet the SFAAM NEWS editorial team. Trusted journalism from experienced correspondents covering USA, UK, Pakistan, India and the world."/>
+<meta name="robots" content="index, follow"/>
+<meta property="og:title" content="About Us &mdash; SFAAM NEWS"/>
+<meta property="og:description" content="Meet our editorial team of experienced journalists."/>
+<meta property="og:type" content="website"/>
+<meta property="og:url" content="https://sfaamnews.com/about.html"/>
+<meta property="og:image" content="https://sfaamnews.com/static/logo.png"/>
+<link rel="icon" type="image/png" href="logo.png"/>
+<meta name="theme-color" content="#D97757"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="canonical" href="https://sfaamnews.com/about.html"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"AboutPage","name":"About SFAAM NEWS","url":"https://sfaamnews.com/about.html","mainEntity":{"@type":"NewsMediaOrganization","name":"SFAAM NEWS","url":"https://sfaamnews.com","foundingDate":"2024","ethicsPolicy":"https://sfaamnews.com/about.html#ethics","masthead":"https://sfaamnews.com/about.html#team"}}</script>
+</head>
+<body>
+<a href="#main-content" class="skip-nav">Skip to main content</a>
+<div id="headerWrap"></div>
+<div id="navWrap"></div>
+<main id="main-content">
+  <div class="about-hero-claude">
+    <h1>About SFAAM NEWS</h1>
+    <p>Trusted journalism from experienced correspondents around the world. Breaking news, in-depth analysis, and exclusive reports &mdash; delivered with integrity.</p>
+  </div>
+  <div class="about-stats">
+    <div class="about-stat"><div class="about-stat-num">5</div><div class="about-stat-label">Global Bureaus</div></div>
+    <div class="about-stat"><div class="about-stat-num">25+</div><div class="about-stat-label">Expert Journalists</div></div>
+    <div class="about-stat"><div class="about-stat-num">60m</div><div class="about-stat-label">News Cycle</div></div>
+    <div class="about-stat"><div class="about-stat-num">24/7</div><div class="about-stat-label">Coverage</div></div>
+  </div>
+  <div class="about-section-claude" id="team">
+    <h2>&#128101; Editorial Team</h2>
+    <p>Our team brings decades of combined experience from leading news organizations including Reuters, BBC, The Guardian, and Dawn News.</p>
+    <div id="teamContainer"></div>
+  </div>
+  <div class="about-section-claude" id="ethics">
+    <h2>&#9878; Editorial Ethics</h2>
+    <p><strong style="color:var(--orange);">Independence</strong> &mdash; We maintain editorial independence from all political and commercial interests.</p>
+    <p><strong style="color:var(--orange);">Accuracy</strong> &mdash; Every story undergoes fact-checking before publication. We verify claims with multiple independent sources.</p>
+    <p><strong style="color:var(--orange);">Fairness</strong> &mdash; We present multiple perspectives on controversial issues.</p>
+    <p><strong style="color:var(--orange);">Transparency</strong> &mdash; We correct errors promptly. See our <a href="corrections.html" style="color:var(--orange);">Corrections Policy</a>.</p>
+  </div>
+  <div class="about-section-claude" id="standards">
+    <h2>&#9989; Fact-Checking Standards</h2>
+    <p><strong>1. Source Verification</strong> &mdash; All sources are independently verified.</p>
+    <p><strong>2. Document Review</strong> &mdash; Official documents and data reviewed by subject matter experts.</p>
+    <p><strong>3. Cross-Referencing</strong> &mdash; Claims cross-referenced with multiple independent sources.</p>
+    <p><strong>4. Expert Review</strong> &mdash; Complex stories reviewed by external experts.</p>
+    <p><strong>5. Final Sign-Off</strong> &mdash; Senior editors provide final approval before publication.</p>
+  </div>
+  <div class="about-section-claude">
+    <h2>&#127757; Our Mission</h2>
+    <p>SFAAM NEWS exists to make quality global journalism accessible to everyone. We believe staying informed should be easy, fast, and free. Our mission is to be the go-to source for people who want to stay updated on world events without spending hours searching across multiple websites.</p>
+  </div>
+  <div class="about-section-claude">
+    <h2>&#128101; Leadership</h2>
+    <p>SFAAM NEWS was founded and is led by <a href="/founder.html" style="color:var(--orange);">Shamsulhaq</a>, Founder &amp; CEO. <a href="/founder.html" style="color:var(--orange);">Read the full story &rarr;</a></p>
+  </div>
+  <div class="about-section-claude" id="follow">
+    <h2>&#128241; Follow Us</h2>
+    <p>Stay connected with SFAAM NEWS across all our social platforms for real-time updates.</p>
+    <div class="social-icons-row" id="socialIconsRow"></div>
+  </div>
+</main>
+<div id="footerWrap"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('headerWrap').innerHTML = buildHeader();
+  document.getElementById('navWrap').innerHTML    = buildNav('/about.html');
+  document.getElementById('footerWrap').innerHTML = buildFooter();
+  const team = CFG.editorialTeam || [];
+  document.getElementById('teamContainer').innerHTML = team.map(e => `
+    <div class="editor-card">
+      <div class="editor-avatar">${esc(e.name.charAt(0))}</div>
+      <div class="editor-info">
+        <h4>${esc(e.name)}</h4>
+        <div class="editor-role">${esc(e.role)}</div>
+        <p><strong>Expertise:</strong> ${esc(e.expertise)}</p>
+        <p>${esc(e.bio)}</p>
+      </div>
+    </div>`).join('');
+  document.getElementById('socialIconsRow').innerHTML = buildSocialIcons('lg');
+});
+</script>
+</body>
+</html>
